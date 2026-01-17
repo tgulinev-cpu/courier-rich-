@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="telegram-web-app-capable" content="yes">
+    <meta name="telegram-web-app-status-bar-style" content="black">
+    <meta name="telegram-web-app-theme-color" content="#FF3B30">
+    <title>🚀 Самокат 2.0</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* СБРОС И БАЗОВЫЕ СТИЛИ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            --primary: #FF3B30;
+            --primary-dark: #D70015;
+            --secondary: #007AFF;
+            --success: #34C759;
+            --warning: #FF9500;
+            --danger: #FF2D55;
+            --dark: #1C1C1E;
+            --light: #F2F2F7;
+            --gray: #8E8E93;
+            --bg-gradient: linear-gradient(135deg, #FF3B30 0%, #FF9500 100%);
+            --card-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            --border-radius: 16px;
+        }
+        
+        html {
+            font-size: 14px;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            background: var(--light);
+            color: var(--dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* СКРЫТЫЙ ПРОФИЛЬ (как в Telegram) */
+        .profile-panel {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 85%;
+            height: 100%;
+            background: white;
+            z-index: 1000;
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 5px 0 30px rgba(0,0,0,0.15);
+            overflow-y: auto;
+            padding-top: 50px;
+        }
+        
+        .profile-panel.active {
+            left: 0;
+        }
+        
+        .profile-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        
+        .profile-overlay.active {
+            display: block;
+        }
+        
+        /* ШАПКА ПРОФИЛЯ */
+        .profile-header {
+            background: var(--bg-gradient);
+            padding: 30px 20px 20px;
+            color: white;
+            position: relative;
+        }
+        
+        .profile-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .profile-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .profile-avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            border: 3px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        .profile-info h2 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        
+        .profile-info .status {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        /* СТАТИСТИКА В ПРОФИЛЕ */
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+            background: white;
+            margin-top: -10px;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+        }
+        
+        .profile-stat {
+            text-align: center;
+            padding: 15px;
+            background: var(--light);
+            border-radius: 12px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: var(--gray);
+        }
+        
+        /* МЕНЮ ПРОФИЛЯ */
+        .profile-menu {
+            padding: 20px;
+            background: white;
+        }
+        
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 15px;
+            border-bottom: 1px solid var(--light);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .menu-item:active {
+            background: var(--light);
+        }
+        
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+        
+        .menu-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+        
+        .menu-text {
+            flex: 1;
+            font-size: 16px;
+        }
+        
+        .menu-badge {
+            background: var(--primary);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        /* ОСНОВНОЙ КОНТЕЙНЕР */
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* ВЕРХНЯЯ ПАНЕЛЬ */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid var(--light);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .menu-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--primary);
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        
+        .menu-btn:active {
+            background: var(--light);
+        }
+        
+        .app-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .coins-display {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--light);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        /* ОСНОВНОЙ КОНТЕНТ */
+        .main-content {
+            padding: 20px;
+            padding-bottom: 90px; /* Для нижней панели */
+        }
+        
+        /* ПРИВЕТСТВИЕ */
+        .welcome-card {
+            background: var(--bg-gradient);
+            border-radius: var(--border-radius);
+            padding: 25px 20px;
+            color: white;
+            margin-bottom: 20px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .welcome-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .welcome-subtitle {
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+        
+        /* БЫСТРАЯ СТАТИСТИКА */
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .quick-stat {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .quick-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .quick-label {
+            font-size: 13px;
+            color: var(--gray);
+        }
+        
+        /* КНОПКИ ДЕЙСТВИЙ */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .action-btn {
+            background: white;
+            border: none;
+            border-radius: var(--border-radius);
+            padding: 25px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .action-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .action-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .action-btn.secondary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .action-btn .icon {
+            font-size: 28px;
+        }
+        
+        .action-btn .text {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        /* ДОСТИЖЕНИЯ ПУТЬ */
+        .achievements-path {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .path-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .path-track {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+            height: 40px;
+        }
+        
+        .path-track::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            right: 20px;
+            height: 3px;
+            background: var(--light);
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        
+        .path-progress {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            height: 3px;
+            background: var(--primary);
+            transform: translateY(-50%);
+            z-index: 2;
+            transition: width 0.5s ease;
+        }
+        
+        .path-point {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            z-index: 3;
+            transition: all 0.3s;
+        }
+        
+        .path-point.completed {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        
+        .path-point.current {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        /* ВЫБОР ЗАКАЗОВ */
+        .order-selection {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+        }
+        
+        .order-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .order-subtitle {
+            color: var(--gray);
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+        
+        .order-options {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .order-option {
+            width: 80px;
+            height: 100px;
+            border-radius: var(--border-radius);
+            background: var(--light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+        
+        .order-option:active {
+            transform: scale(0.95);
+        }
+        
+        .order-option.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary-dark);
+            transform: scale(1.05);
+        }
+        
+        .order-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .order-difficulty {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        /* ТАЙМЕР ДОСТАВКИ */
+        .delivery-screen {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+        }
+        
+        .timer-container {
+            margin: 30px 0;
+        }
+        
+        .timer-display {
+            font-size: 64px;
+            font-weight: bold;
+            font-family: 'SF Mono', monospace;
+            color: var(--primary);
+            margin-bottom: 20px;
+            text-shadow: 0 2px 10px rgba(255,59,48,0.2);
+        }
+        
+        .timer-display.warning {
+            color: var(--warning);
+            animation: pulse 1s infinite;
+        }
+        
+        .timer-display.danger {
+            color: var(--danger);
+            animation: blink 0.5s infinite;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: var(--light);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 5px;
+            transition: width 1s linear;
+        }
+        
+        .progress-fill.warning {
+            background: var(--warning);
+        }
+        
+        .progress-fill.danger {
+            background: var(--danger);
+        }
+        
+        /* СТАТУСЫ ЗАКАЗОВ */
+        .orders-status {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .order-status-item {
+            background: var(--light);
+            border-radius: 12px;
+            padding: 20px 15px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .order-status-item.active {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .order-status-item.completed {
+            background: var(--success);
+            color: white;
+        }
+        
+        .order-status-number {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        /* КНОПКИ УПРАВЛЕНИЯ */
+        .control-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .control-btn {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+        
+        .control-btn:active {
+            transform: translateY(2px);
+        }
+        
+        .control-btn.success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .control-btn.danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .control-btn.secondary {
+            background: var(--light);
+            color: var(--dark);
+        }
+        
+        /* МАГАЗИН */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .shop-item {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px 15px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            border: 2px solid var(--light);
+            transition: all 0.3s;
+        }
+        
+        .shop-item:active {
+            transform: scale(0.98);
+        }
+        
+        .shop-item.featured {
+            border-color: var(--warning);
+            background: linear-gradient(135deg, #FFF3E0, white);
+        }
+        
+        .shop-icon {
+            font-size: 32px;
+            margin-bottom: 15px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .shop-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .shop-desc {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .shop-price {
+            background: var(--primary);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        /* НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid var(--light);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 100;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--gray);
+            transition: all 0.2s;
+            flex: 1;
+            max-width: 100px;
+        }
+        
+        .nav-item:active {
+            color: var(--primary);
+        }
+        
+        .nav-item.active {
+            color: var(--primary);
+        }
+        
+        .nav-icon {
+            font-size: 20px;
+        }
+        
+        .nav-label {
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        /* МОДАЛЬНЫЕ ОКНА */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: var(--border-radius);
+            width: 100%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s;
+        }
+        
+        .modal-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid var(--light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--gray);
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        
+        .modal-close:active {
+            background: var(--light);
+        }
+        
+        .modal-body {
+            padding: 25px 20px;
+        }
+        
+        /* АНИМАЦИИ */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        /* УВЕДОМЛЕНИЯ */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 3000;
+            transform: translateX(150%);
+            transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            max-width: 300px;
+            border-left: 5px solid var(--primary);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-left-color: var(--success);
+        }
+        
+        .notification.warning {
+            border-left-color: var(--warning);
+        }
+        
+        /* АДАПТИВНОСТЬ ДЛЯ ТЕЛЕФОНА */
+        @media (max-width: 380px) {
+            html {
+                font-size: 13px;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .quick-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .shop-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .timer-display {
+                font-size: 56px;
+            }
+            
+            .order-options {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .order-option {
+                width: 100%;
+                max-width: 200px;
+                height: 80px;
+                flex-direction: row;
+                justify-content: space-around;
+            }
+        }
+        
+        /* ТЕМНАЯ ТЕМА ПОДДЕРЖКА */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --light: #1C1C1E;
+                --dark: #F2F2F7;
+                --gray: #8E8E93;
+            }
+            
+            body {
+                background: #000;
+            }
+            
+            .quick-stat,
+            .action-btn,
+            .achievements-path,
+            .order-selection,
+            .delivery-screen,
+            .shop-item,
+            .modal-content {
+                background: #2C2C2E;
+                color: var(--dark);
+            }
+            
+            .bottom-nav,
+            .top-bar {
+                background: #1C1C1E;
+                border-color: #2C2C2E;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ПАНЕЛЬ ПРОФИЛЯ (скрыта) -->
+    <div class="profile-panel" id="profilePanel">
+        <div class="profile-header">
+            <button class="profile-close" onclick="toggleProfile()">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="profile-user">
+                <div class="profile-avatar" id="profileAvatar">К</div>
+                <div class="profile-info">
+                    <h2 id="profileName">Курьер</h2>
+                    <div class="status" id="profileStatus">В сети • Активен</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <div class="stat-value" id="profileDeliveries">0</div>
+                <div class="stat-label">Доставок</div>
+            </div>
+            <div class="profile-stat">
+                <div class="stat-value" id="profileLevel">1</div>
+                <div class="stat-label">Уровень</div>
+            </div>
+            <div class="profile-stat">
+                <div class="stat-value" id="profileCoins">0</div>
+                <div class="stat-label">Монет</div>
+            </div>
+            <div class="profile-stat">
+                <div class="stat-value" id="profileRating">0.0</div>
+                <div class="stat-label">Рейтинг</div>
+            </div>
+        </div>
+        
+        <div class="profile-menu">
+            <div class="menu-item" onclick="showAchievementsPage()">
+                <div class="menu-icon">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <div class="menu-text">Достижения</div>
+                <div class="menu-badge" id="achievementsBadge">0</div>
+            </div>
+            
+            <div class="menu-item" onclick="showShopPage()">
+                <div class="menu-icon">
+                    <i class="fas fa-store"></i>
+                </div>
+                <div class="menu-text">Магазин</div>
+                <div class="menu-badge" id="shopBadge">NEW</div>
+            </div>
+            
+            <div class="menu-item" onclick="showStatistics()">
+                <div class="menu-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="menu-text">Статистика</div>
+            </div>
+            
+            <div class="menu-item" onclick="showSettings()">
+                <div class="menu-icon">
+                    <i class="fas fa-cog"></i>
+                </div>
+                <div class="menu-text">Настройки</div>
+            </div>
+            
+            <div class="menu-item" onclick="showLeaderboard()">
+                <div class="menu-icon">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <div class="menu-text">Топ игроков</div>
+            </div>
+            
+            <div class="menu-item" onclick="showHelp()">
+                <div class="menu-icon">
+                    <i class="fas fa-question-circle"></i>
+                </div>
+                <div class="menu-text">Помощь</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="profile-overlay" id="profileOverlay" onclick="toggleProfile()"></div>
+    
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+    <div class="app-container">
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+        <div class="top-bar">
+            <button class="menu-btn" onclick="toggleProfile()">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <div class="app-title">
+                <i class="fas fa-bolt"></i>
+                Самокат 2.0
+            </div>
+            
+            <div class="coins-display" onclick="showShopPage()">
+                <i class="fas fa-coins" style="color: #FFD700;"></i>
+                <span id="coinsCount">0</span>
+            </div>
+        </div>
+        
+        <!-- ОСНОВНОЙ КОНТЕНТ -->
+        <div class="main-content" id="mainContent">
+            <!-- Контент загружается динамически -->
+        </div>
+        
+        <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="showHome()">
+                <div class="nav-icon"><i class="fas fa-home"></i></div>
+                <div class="nav-label">Главная</div>
+            </button>
+            
+            <button class="nav-item" onclick="showDelivery()">
+                <div class="nav-icon"><i class="fas fa-shipping-fast"></i></div>
+                <div class="nav-label">Доставка</div>
+            </button>
+            
+            <button class="nav-item" onclick="showAchievementsPage()">
+                <div class="nav-icon"><i class="fas fa-trophy"></i></div>
+                <div class="nav-label">Достижения</div>
+            </button>
+            
+            <button class="nav-item" onclick="showShopPage()">
+                <div class="nav-icon"><i class="fas fa-store"></i></div>
+                <div class="nav-label">Магазин</div>
+            </button>
+        </div>
+    </div>
+    
+    <!-- МОДАЛЬНОЕ ОКНО МАГАЗИНА -->
+    <div class="modal" id="shopModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-store"></i>
+                    Магазин улучшений
+                </div>
+                <button class="modal-close" onclick="closeShop()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="shopContent">
+                <!-- Контент магазина -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- МОДАЛЬНОЕ ОКНО НАГРАД -->
+    <div class="modal" id="rewardModal">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #34C759, #00C7BE); color: white;">
+                <div class="modal-title">
+                    <i class="fas fa-gift"></i>
+                    Поздравляем!
+                </div>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <div id="rewardContent"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- УВЕДОМЛЕНИЯ -->
+    <div class="notification" id="notification">
+        <div id="notificationContent">
+            <strong id="notificationTitle">Уведомление</strong>
+            <p id="notificationMessage">Сообщение</p>
+        </div>
+    </div>
+
+    <script>
+        // ============== ИНИЦИАЛИЗАЦИЯ ==============
+        const tg = window.Telegram.WebApp;
+        const userId = tg.initDataUnsafe?.user?.id || 'local_' + Date.now();
+        const userName = tg.initDataUnsafe?.user?.first_name || 'Курьер';
+        
+        // Инициализация Telegram
+        if (tg.initDataUnsafe) {
+            tg.expand();
+            tg.setHeaderColor('#FF3B30');
+            tg.setBackgroundColor('#F2F2F7');
+        }
+        
+        // ============== ДАННЫЕ ИГРОКА ==============
+        let player = {
+            name: userName,
+            level: 1,
+            xp: 0,
+            coins: 325,
+            deliveries: 3,
+            rating: 4.5,
+            activeDelivery: null,
+            upgrades: {
+                extraTime: 0,     // +2 минуты на заказ
+                doubleReward: 0,  // x2 награда
+                autoComplete: 0,  // Автодоставка 1 заказа
+                timeFreeze: 0     // Заморозка времени 30 сек
+            },
+            achievements: {},
+            settings: {
+                sound: true,
+                notifications: true,
+                vibration: true
+            }
+        };
+        
+        // ============== НАСТРОЙКИ ИГРЫ ==============
+        const gameSettings = {
+            baseTime: 7 * 60,           // 7 минут на заказ
+            returnTime: 5 * 60,         // 5 минут на возврат
+            xpPerOrder: 25,
+            coinsPerOrder: 50,
+            timeBonusMultiplier: 1.5,
+            timePenaltyMultiplier: 0.7,
+            levelXp: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
+        };
+        
+        // ============== ДОСТИЖЕНИЯ ПУТЬ ==============
+        const achievementsPath = [
+            1, 5, 10, 15, 20, 25, 30, 35, 40, 45,
+            50, 60, 70, 80, 90, 100, 115, 130, 145, 160,
+            175, 190, 205, 220, 235, 250, 275, 300, 325, 350
+        ];
+        
+        const achievementRewards = {
+            25: { coins: 250, title: "Первый этап" },
+            50: { coins: 500, title: "Опытный" },
+            75: { coins: 750, title: "Мастер" },
+            100: { coins: 1000, title: "Профи" },
+            115: { coins: 1150, title: "Эксперт" },
+            200: { coins: 2000, title: "Легенда" },
+            300: { coins: 3000, title: "Бог доставок" }
+        };
+        
+        // ============== МАГАЗИН ==============
+        const shopItems = [
+            {
+                id: 'extra_time',
+                name: 'Доп. время +2 мин',
+                description: 'Добавляет 2 минуты к каждому заказу',
+                icon: '⏰',
+                price: 2500,
+                type: 'upgrade',
+                maxLevel: 5
+            },
+            {
+                id: 'double_reward',
+                name: 'Двойная награда',
+                description: 'x2 монет за доставку',
+                icon: '💰',
+                price: 5000,
+                type: 'upgrade',
+                maxLevel: 3
+            },
+            {
+                id: 'auto_complete',
+                name: 'Автодоставка',
+                description: 'Автоматически доставляет 1 заказ',
+                icon: '⚡',
+                price: 3000,
+                type: 'consumable',
+                stock: 3
+            },
+            {
+                id: 'time_freeze',
+                name: 'Заморозка времени',
+                description: 'Останавливает таймер на 30 секунд',
+                icon: '❄️',
+                price: 1500,
+                type: 'consumable',
+                stock: 5
+            },
+            {
+                id: 'express_delivery',
+                name: 'Экспресс доставка',
+                description: 'Следующая доставка в 2 раза быстрее',
+                icon: '🚀',
+                price: 2000,
+                type: 'consumable',
+                stock: 2
+            },
+            {
+                id: 'xp_boost',
+                name: 'Буст опыта x2',
+                description: 'Удваивает опыт на 1 доставку',
+                icon: '📈',
+                price: 1800,
+                type: 'consumable',
+                stock: 4
+            }
+        ];
+        
+        // ============== СОСТОЯНИЕ ИГРЫ ==============
+        let gameState = {
+            selectedOrders: 1,
+            deliveryTimer: null,
+            timeLeft: 0,
+            currentOrderIndex: 0,
+            isReturning: false,
+            startTime: null,
+            completedOrders: []
+        };
+        
+        // ============== ЗАГРУЗКА И СОХРАНЕНИЕ ==============
+        function loadGame() {
+            const saved = localStorage.getItem(`samokat_${userId}`);
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    Object.assign(player, data);
+                } catch (e) {
+                    console.log('Ошибка загрузки сохранения');
+                }
+            }
+        }
+        
+        function saveGame() {
+            localStorage.setItem(`samokat_${userId}`, JSON.stringify(player));
+        }
+        
+        // ============== ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ==============
+        function updateUI() {
+            // Обновление верхней панели
+            document.getElementById('coinsCount').textContent = player.coins.toLocaleString();
+            
+            // Обновление профиля
+            document.getElementById('profileName').textContent = player.name;
+            document.getElementById('profileAvatar').textContent = player.name.charAt(0).toUpperCase();
+            document.getElementById('profileDeliveries').textContent = player.deliveries;
+            document.getElementById('profileLevel').textContent = player.level;
+            document.getElementById('profileCoins').textContent = player.coins.toLocaleString();
+            document.getElementById('profileRating').textContent = player.rating.toFixed(1);
+            
+            // Статус профиля
+            const statusEl = document.getElementById('profileStatus');
+            if (gameState.deliveryTimer) {
+                statusEl.textContent = 'В доставке • Активен';
+                statusEl.style.color = '#FF9500';
+            } else {
+                statusEl.textContent = 'Свободен • Активен';
+                statusEl.style.color = '#34C759';
+            }
+            
+            // Бейдж достижений
+            const completed = achievementsPath.filter(a => player.deliveries >= a).length;
+            document.getElementById('achievementsBadge').textContent = completed;
+        }
+        
+        // ============== НАВИГАЦИЯ ==============
+        function showHome() {
+            setActiveNav('home');
+            
+            const xpNeeded = gameSettings.levelXp[player.level - 1] || 100;
+            const xpPercent = Math.min(100, (player.xp / xpNeeded) * 100);
+            
+            const html = `
+                <div class="welcome-card">
+                    <div class="welcome-title">Привет, ${player.name}!</div>
+                    <div class="welcome-subtitle">Твой прогресс: ${player.deliveries} доставок • Уровень ${player.level}</div>
+                    <div class="progress-bar" style="margin: 15px 0;">
+                        <div class="progress-fill" style="width: ${xpPercent}%"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px;">
+                        <span>${player.xp} XP</span>
+                        <span>${xpNeeded} XP</span>
+                    </div>
+                </div>
+                
+                <div class="quick-stats">
+                    <div class="quick-stat">
+                        <div class="quick-value">${player.deliveries}</div>
+                        <div class="quick-label">Доставок</div>
+                    </div>
+                    <div class="quick-stat">
+                        <div class="quick-value">${player.level}</div>
+                        <div class="quick-label">Уровень</div>
+                    </div>
+                    <div class="quick-stat">
+                        <div class="quick-value">${player.coins.toLocaleString()}</div>
+                        <div class="quick-label">Монет</div>
+                    </div>
+                    <div class="quick-stat">
+                        <div class="quick-value">${player.rating.toFixed(1)}</div>
+                        <div class="quick-label">Рейтинг</div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="action-btn primary" onclick="startDeliverySelection()">
+                        <div class="icon"><i class="fas fa-play"></i></div>
+                        <div class="text">НАЧАТЬ ДОСТАВКУ</div>
+                    </button>
+                    <button class="action-btn" onclick="showAchievementsPage()" style="background: #34C759; color: white;">
+                        <div class="icon"><i class="fas fa-trophy"></i></div>
+                        <div class="text">ДОСТИЖЕНИЯ</div>
+                    </button>
+                    <button class="action-btn" onclick="showShopPage()" style="background: #007AFF; color: white;">
+                        <div class="icon"><i class="fas fa-store"></i></div>
+                        <div class="text">МАГАЗИН</div>
+                    </button>
+                    <button class="action-btn" onclick="showStatistics()">
+                        <div class="icon"><i class="fas fa-chart-bar"></i></div>
+                        <div class="text">СТАТИСТИКА</div>
+                    </button>
+                </div>
+                
+                <div class="achievements-path">
+                    <div class="path-title">
+                        <i class="fas fa-road"></i>
+                        Путь доставок
+                    </div>
+                    <div class="path-track">
+                        <div class="path-progress" id="pathProgress"></div>
+                        ${achievementsPath.slice(0, 5).map((goal, index) => {
+                            const completed = player.deliveries >= goal;
+                            const current = !completed && (index === 0 || player.deliveries >= achievementsPath[index-1]);
+                            return `
+                                <div class="path-point ${completed ? 'completed' : ''} ${current ? 'current' : ''}" 
+                                     title="${goal} доставок">
+                                    ${goal}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    <div style="text-align: center; font-size: 12px; color: var(--gray);">
+                        Пройдено: ${achievementsPath.filter(a => player.deliveries >= a).length}/${achievementsPath.length}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+            updatePathProgress();
+        }
+        
+        function updatePathProgress() {
+            const completed = achievementsPath.filter(a => player.deliveries >= a).length;
+            const progress = (completed / achievementsPath.length) * 100;
+            const progressEl = document.getElementById('pathProgress');
+            if (progressEl) {
+                progressEl.style.width = `${progress}%`;
+            }
+        }
+        
+        // ============== ВЫБОР ЗАКАЗОВ ==============
+        function startDeliverySelection() {
+            setActiveNav('delivery');
+            
+            const baseTime = (gameSettings.baseTime + (player.upgrades.extraTime * 120));
+            const totalTime = gameState.selectedOrders * baseTime + gameSettings.returnTime;
+            
+            const html = `
+                <div class="order-selection">
+                    <div class="order-title">🎒 Выберите заказы</div>
+                    <div class="order-subtitle">
+                        В реальной жизни можно взять 1-3 заказа. 
+                        ${gameSettings.returnTime/60} минут на возврат в ДаркСтор.
+                        ${player.upgrades.extraTime > 0 ? `<br>+${player.upgrades.extraTime*2} мин от улучшения` : ''}
+                    </div>
+                    
+                    <div class="order-options">
+                        ${[1, 2, 3].map(num => `
+                            <div class="order-option ${gameState.selectedOrders === num ? 'selected' : ''}" 
+                                 onclick="selectOrders(${num})">
+                                <div class="order-number">${num}</div>
+                                <div class="order-difficulty">
+                                    ${num === 1 ? 'Легко' : num === 2 ? 'Средне' : 'Сложно'}
+                                </div>
+                                <div style="font-size: 10px; margin-top: 5px;">
+                                    ${num * (baseTime/60) + gameSettings.returnTime/60} мин
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <div style="background: var(--light); border-radius: 12px; padding: 20px; margin: 20px 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Награда за ${gameState.selectedOrders} заказ(а):</span>
+                            <span style="font-weight: bold; color: #34C759;">
+                                +${gameState.selectedOrders * gameSettings.coinsPerOrder * (player.upgrades.doubleReward > 0 ? 2 : 1)} монет
+                            </span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Общее время:</span>
+                            <span style="font-weight: bold; color: #007AFF;">
+                                ${Math.floor(totalTime/60)}:${(totalTime%60).toString().padStart(2, '0')}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-buttons">
+                        <button class="control-btn secondary" onclick="showHome()">
+                            <i class="fas fa-arrow-left"></i>
+                            Назад
+                        </button>
+                        <button class="control-btn success" onclick="startDelivery()">
+                            <i class="fas fa-play"></i>
+                            НАЧАТЬ!
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function selectOrders(num) {
+            gameState.selectedOrders = num;
+            startDeliverySelection();
+        }
+        
+        // ============== ИГРОВОЙ ПРОЦЕСС ==============
+        function startDelivery() {
+            const baseTime = gameSettings.baseTime + (player.upgrades.extraTime * 120);
+            gameState.timeLeft = gameState.selectedOrders * baseTime + gameSettings.returnTime;
+            gameState.currentOrderIndex = 0;
+            gameState.isReturning = false;
+            gameState.startTime = Date.now();
+            gameState.completedOrders = [];
+            
+            updateDeliveryScreen();
+            startTimer();
+        }
+        
+        function startTimer() {
+            if (gameState.deliveryTimer) clearInterval(gameState.deliveryTimer);
+            
+            gameState.deliveryTimer = setInterval(() => {
+                gameState.timeLeft--;
+                
+                if (gameState.timeLeft <= 0) {
+                    endDelivery(false);
+                    return;
+                }
+                
+                // Проверка на переход к возврату
+                const baseTime = gameSettings.baseTime + (player.upgrades.extraTime * 120);
+                const ordersTime = gameState.selectedOrders * baseTime;
+                
+                if (!gameState.isReturning && gameState.timeLeft <= gameSettings.returnTime) {
+                    gameState.isReturning = true;
+                    showNotification('⏱️ Возвращайтесь в ДаркСтор!', 'warning');
+                }
+                
+                updateDeliveryScreen();
+            }, 1000);
+        }
+        
+        function updateDeliveryScreen() {
+            const minutes = Math.floor(gameState.timeLeft / 60);
+            const seconds = gameState.timeLeft % 60;
+            const baseTime = gameSettings.baseTime + (player.upgrades.extraTime * 120);
+            const ordersTime = gameState.selectedOrders * baseTime;
+            const progress = ((ordersTime + gameSettings.returnTime - gameState.timeLeft) / (ordersTime + gameSettings.returnTime)) * 100;
+            
+            let timerClass = 'timer-display';
+            if (gameState.timeLeft < 60) timerClass += ' danger';
+            else if (gameState.timeLeft < 180) timerClass += ' warning';
+            
+            let progressClass = 'progress-fill';
+            if (gameState.timeLeft < 60) progressClass += ' danger';
+            else if (gameState.timeLeft < 180) progressClass += ' warning';
+            
+            const ordersHtml = Array.from({length: gameState.selectedOrders}, (_, i) => {
+                const isActive = i === gameState.currentOrderIndex && !gameState.isReturning;
+                const isCompleted = gameState.completedOrders.includes(i);
+                
+                let orderClass = 'order-status-item';
+                if (isCompleted) orderClass += ' completed';
+                else if (isActive) orderClass += ' active';
+                
+                return `
+                    <div class="${orderClass}" onclick="${!isCompleted && !gameState.isReturning ? `completeOrder(${i})` : ''}">
+                        <div class="order-status-number">
+                            ${isCompleted ? '✓' : i + 1}
+                        </div>
+                        <div style="font-size: 12px;">
+                            ${isCompleted ? 'Доставлен' : isActive ? 'Активен' : 'Ожидание'}
+                        </div>
+                        ${isActive ? '<div style="font-size: 10px; margin-top: 5px;">Нажмите чтобы завершить</div>' : ''}
+                    </div>
+                `;
+            }).join('');
+            
+            const html = `
+                <div class="delivery-screen">
+                    <div class="order-title">
+                        ${gameState.isReturning ? '🚴 Возврат в ДаркСтор' : '🚚 Доставка заказов'}
+                    </div>
+                    <div class="order-subtitle">
+                        ${gameState.isReturning ? 
+                          'Вернитесь на базу чтобы получить награду' : 
+                          `Заказ ${gameState.currentOrderIndex + 1} из ${gameState.selectedOrders}`}
+                    </div>
+                    
+                    <div class="timer-container">
+                        <div class="${timerClass}">
+                            ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}
+                        </div>
+                        <div class="progress-bar">
+                            <div class="${progressClass}" style="width: ${progress}%"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--gray);">
+                            <span>${gameState.isReturning ? 'Возврат' : 'Доставка'}</span>
+                            <span>${gameState.timeLeft < 60 ? 'Опаздываете!' : 'Время есть'}</span>
+                        </div>
+                    </div>
+                    
+                    ${!gameState.isReturning ? `
+                        <div class="orders-status">
+                            ${ordersHtml}
+                        </div>
+                    ` : `
+                        <div style="text-align: center; padding: 30px 0;">
+                            <div style="font-size: 48px; margin-bottom: 20px;">🏪</div>
+                            <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">Возвращайтесь на базу!</div>
+                            <div style="color: var(--gray);">Осталось: ${minutes}:${seconds.toString().padStart(2, '0')}</div>
+                        </div>
+                    `}
+                    
+                    <div class="control-buttons">
+                        <button class="control-btn danger" onclick="cancelDelivery()">
+                            <i class="fas fa-times"></i>
+                            Отмена
+                        </button>
+                        
+                        ${!gameState.isReturning ? `
+                            <button class="control-btn success" onclick="completeOrder(gameState.currentOrderIndex)" 
+                                    ${gameState.currentOrderIndex >= gameState.selectedOrders ? 'disabled' : ''}>
+                                <i class="fas fa-check"></i>
+                                Заказ готов
+                            </button>
+                        ` : `
+                            <button class="control-btn success" onclick="completeReturn()">
+                                <i class="fas fa-flag-checkered"></i>
+                                Вернулся!
+                            </button>
+                        `}
+                    </div>
+                    
+                    ${player.upgrades.timeFreeze > 0 ? `
+                        <div style="margin-top: 20px; text-align: center;">
+                            <button class="control-btn secondary" onclick="useTimeFreeze()" 
+                                    style="background: #5AC8FA; color: white;">
+                                <i class="fas fa-snowflake"></i>
+                                Заморозить время (${player.upgrades.timeFreeze} осталось)
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function completeOrder(orderIndex) {
+            if (orderIndex !== gameState.currentOrderIndex || gameState.isReturning) return;
+            
+            gameState.completedOrders.push(orderIndex);
+            gameState.currentOrderIndex++;
+            
+            // Автодоставка улучшение
+            if (player.upgrades.autoComplete > 0 && gameState.currentOrderIndex < gameState.selectedOrders) {
+                player.upgrades.autoComplete--;
+                gameState.completedOrders.push(gameState.currentOrderIndex);
+                gameState.currentOrderIndex++;
+                showNotification('⚡ Автодоставка сработала!', 'success');
+            }
+            
+            showNotification(`✅ Заказ ${orderIndex + 1} доставлен!`, 'success');
+            updateDeliveryScreen();
+            saveGame();
+        }
+        
+        function completeReturn() {
+            if (!gameState.isReturning) return;
+            
+            const success = gameState.currentOrderIndex >= gameState.selectedOrders;
+            endDelivery(success);
+        }
+        
+        function useTimeFreeze() {
+            if (player.upgrades.timeFreeze > 0) {
+                player.upgrades.timeFreeze--;
+                gameState.timeLeft += 30;
+                showNotification('❄️ Время заморожено на 30 секунд!', 'success');
+                updateDeliveryScreen();
+                saveGame();
+            }
+        }
+        
+        function endDelivery(success) {
+            clearInterval(gameState.deliveryTimer);
+            gameState.deliveryTimer = null;
+            
+            if (success) {
+                const baseXP = gameState.selectedOrders * gameSettings.xpPerOrder;
+                const baseCoins = gameState.selectedOrders * gameSettings.coinsPerOrder;
+                
+                // Бонусы/штрафы за время
+                const timeBonus = gameState.timeLeft > 60 ? gameSettings.timeBonusMultiplier : gameSettings.timePenaltyMultiplier;
+                
+                // Улучшение двойной награды
+                const rewardMultiplier = player.upgrades.doubleReward > 0 ? 2 : 1;
+                
+                const finalXP = Math.floor(baseXP * timeBonus);
+                const finalCoins = Math.floor(baseCoins * timeBonus * rewardMultiplier);
+                
+                // Начисление
+                player.deliveries += gameState.selectedOrders;
+                player.xp += finalXP;
+                player.coins += finalCoins;
+                
+                // Рейтинг
+                if (timeBonus > 1) {
+                    player.rating = Math.min(5, player.rating + 0.1);
+                } else {
+                    player.rating = Math.max(1, player.rating - 0.3);
+                }
+                
+                // Проверка уровня
+                const xpNeeded = gameSettings.levelXp[player.level - 1] || 100;
+                if (player.xp >= xpNeeded) {
+                    player.level++;
+                    player.coins += 1000; // Бонус за уровень
+                    showLevelUp();
+                    return;
+                }
+                
+                // Проверка достижений
+                checkAchievements();
+                
+                // Показ награды
+                showReward(finalXP, finalCoins, timeBonus);
+                
+            } else {
+                player.rating = Math.max(1, player.rating - 0.5);
+                showNotification('💀 Опоздание! Рейтинг снижен', 'warning');
+            }
+            
+            saveGame();
+            updateUI();
+            showHome();
+        }
+        
+        function cancelDelivery() {
+            if (gameState.deliveryTimer) {
+                clearInterval(gameState.deliveryTimer);
+                gameState.deliveryTimer = null;
+            }
+            
+            if (confirm('Отменить доставку? Прогресс не сохранится.')) {
+                showNotification('🚫 Доставка отменена', 'warning');
+                showHome();
+            }
+        }
+        
+        // ============== ДОСТИЖЕНИЯ ==============
+        function showAchievementsPage() {
+            setActiveNav('achievements');
+            
+            const completedCount = achievementsPath.filter(a => player.deliveries >= a).length;
+            const totalCount = achievementsPath.length;
+            
+            // Разбиваем на группы по 10 для отображения
+            const groups = [];
+            for (let i = 0; i < achievementsPath.length; i += 10) {
+                groups.push(achievementsPath.slice(i, i + 10));
+            }
+            
+            const groupsHtml = groups.map((group, groupIndex) => `
+                <div style="margin-bottom: 30px;">
+                    <div style="font-weight: bold; margin-bottom: 15px; color: var(--primary);">
+                        Этап ${groupIndex + 1} (${group[0]} - ${group[group.length-1]} доставок)
+                    </div>
+                    <div class="path-track" style="height: 60px;">
+                        <div class="path-progress" style="width: ${(group.filter(a => player.deliveries >= a).length / group.length) * 100}%"></div>
+                        ${group.map((goal, index) => {
+                            const completed = player.deliveries >= goal;
+                            const current = !completed && (index === 0 || player.deliveries >= group[index-1]);
+                            const hasReward = achievementRewards[goal];
+                            
+                            return `
+                                <div class="path-point ${completed ? 'completed' : ''} ${current ? 'current' : ''}" 
+                                     style="width: 50px; height: 50px;"
+                                     onclick="showAchievementDetail(${goal})"
+                                     title="${goal} доставок${hasReward ? `\nНаграда: ${hasReward.coins} монет` : ''}">
+                                    ${goal}
+                                    ${hasReward ? '<div style="font-size: 8px; margin-top: 2px;">🏆</div>' : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+            
+            const html = `
+                <div class="order-selection">
+                    <div class="order-title">🏆 Путь достижений</div>
+                    <div class="order-subtitle">
+                        Пройдено: ${completedCount}/${totalCount} этапов
+                        ${Object.keys(achievementRewards).filter(g => player.deliveries >= parseInt(g)).length > 0 ? 
+                         `<br>Получено наград: ${Object.keys(achievementRewards).filter(g => player.deliveries >= parseInt(g)).length}` : ''}
+                    </div>
+                    
+                    <div style="background: var(--light); border-radius: 12px; padding: 20px; margin: 20px 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-size: 12px; color: var(--gray);">Текущий прогресс</div>
+                                <div style="font-size: 24px; font-weight: bold;">${player.deliveries} доставок</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 12px; color: var(--gray);">Следующий этап</div>
+                                <div style="font-size: 20px; font-weight: bold; color: var(--primary);">
+                                    ${achievementsPath.find(a => a > player.deliveries) || 'МАКСИМУМ!'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="progress-bar" style="margin-top: 15px;">
+                            <div class="progress-fill" style="width: ${(completedCount / totalCount) * 100}%"></div>
+                        </div>
+                    </div>
+                    
+                    ${groupsHtml}
+                    
+                    <div class="control-buttons">
+                        <button class="control-btn secondary" onclick="showHome()">
+                            <i class="fas fa-arrow-left"></i>
+                            Назад
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function showAchievementDetail(goal) {
+            const hasReward = achievementRewards[goal];
+            const completed = player.deliveries >= goal;
+            
+            let message = `Достижение: ${goal} доставок\n`;
+            message += completed ? '✅ Выполнено!' : `🔄 Осталось: ${goal - player.deliveries} доставок`;
+            
+            if (hasReward) {
+                message += `\n\nНаграда: ${hasReward.coins} монет\n`;
+                message += completed ? 'Награда получена!' : 'Награда будет получена автоматически';
+            }
+            
+            alert(message);
+        }
+        
+        function checkAchievements() {
+            // Проверка этапов
+            achievementsPath.forEach(goal => {
+                if (player.deliveries >= goal && !player.achievements[`goal_${goal}`]) {
+                    player.achievements[`goal_${goal}`] = true;
+                    
+                    // Выдача награды за специальные этапы
+                    if (achievementRewards[goal]) {
+                        player.coins += achievementRewards[goal].coins;
+                        showNotification(`🏆 Достижение ${goal} доставок! +${achievementRewards[goal].coins} монет`, 'success');
+                    }
+                }
+            });
+            
+            saveGame();
+            updateUI();
+        }
+        
+        // ============== МАГАЗИН ==============
+        function showShopPage() {
+            setActiveNav('shop');
+            
+            const html = `
+                <div class="order-selection">
+                    <div class="order-title">
+                        <i class="fas fa-store"></i>
+                        Магазин улучшений
+                    </div>
+                    <div class="order-subtitle">
+                        Улучшайте свои навыки и получайте бонусы
+                        <br>Ваш баланс: <span style="color: #FFD700; font-weight: bold;">${player.coins} монет</span>
+                    </div>
+                    
+                    <div class="shop-grid">
+                        ${shopItems.map(item => {
+                            const canBuy = player.coins >= item.price;
+                            const owned = item.type === 'upgrade' ? player.upgrades[item.id] || 0 : 
+                                         item.type === 'consumable' ? (player.upgrades[item.id] || 0) : 0;
+                            const maxReached = item.type === 'upgrade' && owned >= item.maxLevel;
+                            
+                            return `
+                                <div class="shop-item ${item.featured ? 'featured' : ''}" 
+                                     onclick="buyItem('${item.id}')"
+                                     style="${!canBuy || maxReached ? 'opacity: 0.7;' : ''}">
+                                    <div class="shop-icon">${item.icon}</div>
+                                    <div class="shop-name">${item.name}</div>
+                                    <div class="shop-desc">${item.description}</div>
+                                    <div style="margin-bottom: 10px; font-size: 11px; color: ${maxReached ? '#34C759' : '#8E8E93'};">
+                                        ${item.type === 'upgrade' ? `Уровень: ${owned}/${item.maxLevel}` : 
+                                          item.type === 'consumable' ? `Осталось: ${owned}` : ''}
+                                    </div>
+                                    <div class="shop-price" style="${!canBuy ? 'background: #8E8E93;' : ''}">
+                                        <i class="fas fa-coins"></i>
+                                        ${item.price}
+                                    </div>
+                                    ${maxReached ? '<div style="color: #34C759; font-size: 11px; margin-top: 5px;">МАКС УРОВЕНЬ</div>' : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    
+                    <div style="background: var(--light); border-radius: 12px; padding: 20px; margin: 25px 0;">
+                        <div style="font-weight: bold; margin-bottom: 10px;">Ваши улучшения:</div>
+                        <div style="font-size: 13px; color: var(--gray);">
+                            ${player.upgrades.extraTime > 0 ? `⏰ Доп. время: +${player.upgrades.extraTime*2} мин<br>` : ''}
+                            ${player.upgrades.doubleReward > 0 ? `💰 x${player.upgrades.doubleReward} награда<br>` : ''}
+                            ${player.upgrades.autoComplete > 0 ? `⚡ Автодоставка: ${player.upgrades.autoComplete} шт<br>` : ''}
+                            ${player.upgrades.timeFreeze > 0 ? `❄️ Заморозка: ${player.upgrades.timeFreeze} шт<br>` : ''}
+                            ${Object.values(player.upgrades).every(v => v === 0) ? 'У вас пока нет улучшений' : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="control-buttons">
+                        <button class="control-btn secondary" onclick="showHome()">
+                            <i class="fas fa-arrow-left"></i>
+                            Назад
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function buyItem(itemId) {
+            const item = shopItems.find(i => i.id === itemId);
+            if (!item) return;
+            
+            const owned = item.type === 'upgrade' ? player.upgrades[itemId] || 0 : player.upgrades[itemId] || 0;
+            const maxReached = item.type === 'upgrade' && owned >= item.maxLevel;
+            
+            if (maxReached) {
+                showNotification('🚫 Максимальный уровень достигнут', 'warning');
+                return;
+            }
+            
+            if (player.coins < item.price) {
+                showNotification('💰 Недостаточно монет', 'warning');
+                return;
+            }
+            
+            if (confirm(`Купить "${item.name}" за ${item.price} монет?`)) {
+                player.coins -= item.price;
+                
+                if (item.type === 'upgrade') {
+                    player.upgrades[itemId] = (player.upgrades[itemId] || 0) + 1;
+                    showNotification(`✅ Улучшение "${item.name}" куплено!`, 'success');
+                } else if (item.type === 'consumable') {
+                    player.upgrades[itemId] = (player.upgrades[itemId] || 0) + (item.stock || 1);
+                    showNotification(`✅ "${item.name}" добавлен в инвентарь!`, 'success');
+                }
+                
+                saveGame();
+                updateUI();
+                showShopPage();
+            }
+        }
+        
+        // ============== ПРОЧИЕ ФУНКЦИИ ==============
+        function showStatistics() {
+            const totalTime = player.deliveries * 7; // Примерное время
+            const efficiency = Math.min(100, Math.floor((player.deliveries / (player.level * 10)) * 100));
+            
+            const html = `
+                <div class="order-selection">
+                    <div class="order-title">📊 Статистика</div>
+                    
+                    <div style="background: var(--light); border-radius: 12px; padding: 20px; margin: 20px 0;">
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div style="text-align: center;">
+                                <div style="font-size: 24px; font-weight: bold; color: var(--primary);">${player.deliveries}</div>
+                                <div style="font-size: 12px; color: var(--gray);">Всего доставок</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 24px; font-weight: bold; color: #34C759;">${totalTime}ч</div>
+                                <div style="font-size: 12px; color: var(--gray);">В пути</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 24px; font-weight: bold; color: #007AFF;">${efficiency}%</div>
+                                <div style="font-size: 12px; color: var(--gray);">Эффективность</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 24px; font-weight: bold; color: #FF9500;">${Math.floor(player.deliveries / 30)}</div>
+                                <div style="font-size: 12px; color: var(--gray);">Дней в игре</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin: 25px 0;">
+                        <div style="font-weight: bold; margin-bottom: 15px;">📈 Прогресс за неделю:</div>
+                        <div style="display: flex; align-items: flex-end; height: 100px; gap: 8px;">
+                            ${[45, 52, 48, 55, 60, 58, player.deliveries].map((value, i) => {
+                                const height = Math.min(100, (value / 100) * 100);
+                                const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+                                return `
+                                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                                        <div style="width: 20px; height: ${height}px; background: ${i === 6 ? 'var(--primary)' : 'var(--secondary)'}; 
+                                             border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 11px; margin-top: 5px; color: var(--gray);">${days[i]}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="control-buttons">
+                        <button class="control-btn secondary" onclick="showHome()">
+                            <i class="fas fa-arrow-left"></i>
+                            Назад
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function showLevelUp() {
+            const html = `
+                <div style="text-align: center; padding: 40px 20px;">
+                    <div style="font-size: 80px; margin-bottom: 20px; animation: bounce 1s infinite;">🏆</div>
+                    <h2 style="font-size: 28px; margin-bottom: 10px; color: var(--primary);">НОВЫЙ УРОВЕНЬ!</h2>
+                    <div style="font-size: 64px; font-weight: bold; color: #FFD700; margin: 20px 0;">${player.level}</div>
+                    <p style="margin-bottom: 30px; font-size: 18px; color: var(--gray);">
+                        Вы получили бонус 1000 монет!
+                    </p>
+                    <button class="control-btn success" onclick="showHome()" style="padding: 20px 40px;">
+                        <i class="fas fa-check"></i>
+                        Продолжить
+                    </button>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function showReward(xp, coins, bonus) {
+            const html = `
+                <div style="text-align: center;">
+                    <div style="font-size: 64px; margin-bottom: 20px; color: #34C759;">💰</div>
+                    <h3 style="font-size: 24px; margin-bottom: 10px;">Успешная доставка!</h3>
+                    <div style="font-size: 48px; font-weight: bold; color: #FFD700; margin: 20px 0;">
+                        +${coins}
+                    </div>
+                    <p style="margin-bottom: 10px; color: var(--gray);">Опыт: +${xp} XP</p>
+                    <p style="margin-bottom: 20px; color: ${bonus > 1 ? '#34C759' : '#FF9500'}">
+                        ${bonus > 1 ? '🎉 Бонус за скорость!' : '⏱️ Всё по графику!'}
+                    </p>
+                    <button class="control-btn success" onclick="showHome()">
+                        <i class="fas fa-check"></i>
+                        Отлично!
+                    </button>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+        
+        function toggleProfile() {
+            document.getElementById('profilePanel').classList.toggle('active');
+            document.getElementById('profileOverlay').classList.toggle('active');
+            updateUI();
+        }
+        
+        function setActiveNav(nav) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-item').forEach(item => {
+                if (item.querySelector('.nav-label').textContent === 
+                    {home: 'Главная', delivery: 'Доставка', achievements: 'Достижения', shop: 'Магазин'}[nav]) {
+                    item.classList.add('active');
+                }
+            });
+        }
+        
+        function showNotification(title, message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+            
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+            
+            notification.className = 'notification';
+            if (type === 'success') notification.classList.add('success');
+            if (type === 'warning') notification.classList.add('warning');
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        function showSettings() {
+            alert('Настройки появятся в следующем обновлении!');
+            toggleProfile();
+        }
+        
+        function showLeaderboard() {
+            alert('Таблица лидеров скоро будет доступна!');
+            toggleProfile();
+        }
+        
+        function showHelp() {
+            const helpText = `
+Самокат 2.0 - Игра для курьеров
+
+🎮 Как играть:
+1. Выберите количество заказов (1-3)
+2. Доставьте все заказы вовремя
+3. Вернитесь на базу (ДаркСтор) за 5 минут
+4. Получайте награды и улучшения
+
+🏆 Достижения:
+- Получайте достижения за каждые 5-25 доставок
+- Особые награды за 25, 50, 75, 100+ доставок
+
+🛍️ Магазин:
+- Покупайте улучшения за монеты
+- Доп. время, автодоставка, заморозка времени
+
+💡 Советы:
+- Берите больше заказов для большей награды
+- Управляйте временем - есть 5 минут на возврат
+- Улучшайтесь в магазине
+
+Удачи в доставках! 🚀
+            `;
+            alert(helpText);
+            toggleProfile();
+        }
+        
+        // ============== ЗАПУСК ИГРЫ ==============
+        loadGame();
+        updateUI();
+        showHome();
+        
+        // Автосохранение каждые 30 секунд
+        setInterval(saveGame, 30000);
+        
+        // Уведомление о загрузке
+        if (tg.initDataUnsafe) {
+            setTimeout(() => {
+                showNotification('🎮 Добро пожаловать!', `Рады видеть, ${player.name}!`, 'success');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
